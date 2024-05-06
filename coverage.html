@@ -65,7 +65,7 @@
 				
 				<option value="file4">github.com/crossplane-contrib/function-cue/internal/cuetools/package-script.go (84.0%)</option>
 				
-				<option value="file5">github.com/crossplane-contrib/function-cue/internal/cuetools/tester.go (79.6%)</option>
+				<option value="file5">github.com/crossplane-contrib/function-cue/internal/cuetools/tester.go (82.3%)</option>
 				
 				<option value="file6">github.com/crossplane-contrib/function-cue/internal/fn/debug.go (90.0%)</option>
 				
@@ -688,14 +688,14 @@ func (t *Tester) runTest(f *fn.Cue, codeBytes []byte, tag string) (finalErr erro
                 }</span>
         }()
 
-        <span class="cov8" title="1">requestVar := "request"
-        if t.config.RequestVar != "" </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">requestVar := "#request"
+        if t.config.RequestVar != "" </span><span class="cov8" title="1">{
                 requestVar = t.config.RequestVar
         }</span>
 
         <span class="cov8" title="1">var responseVar string
         switch t.config.ResponseVar </span>{
-        case ".":<span class="cov0" title="0">
+        case ".":<span class="cov8" title="1">
                 responseVar = ""</span>
         case "":<span class="cov8" title="1">
                 responseVar = "response"</span>
@@ -704,8 +704,14 @@ func (t *Tester) runTest(f *fn.Cue, codeBytes []byte, tag string) (finalErr erro
         }
 
         <span class="cov8" title="1">var expected fnv1beta1.RunFunctionResponse
-        err := evalPackage(t.config.TestPackage, tag, responseVar, &amp;expected)
-        if err != nil </span><span class="cov8" title="1">{
+        var err error
+        if t.config.LegacyDesiredOnlyResponse </span><span class="cov8" title="1">{
+                expected.Desired = &amp;fnv1beta1.State{}
+                err = evalPackage(t.config.TestPackage, tag, responseVar, expected.Desired)
+        }</span> else<span class="cov8" title="1"> {
+                err = evalPackage(t.config.TestPackage, tag, responseVar, &amp;expected)
+        }</span>
+        <span class="cov8" title="1">if err != nil </span><span class="cov8" title="1">{
                 return errors.Wrap(err, "evaluate expected")
         }</span>
 
@@ -715,12 +721,13 @@ func (t *Tester) runTest(f *fn.Cue, codeBytes []byte, tag string) (finalErr erro
                 return errors.Wrap(err, "evaluate request")
         }</span>
 
-        <span class="cov8" title="1">actual, err := f.Eval(&amp;req, string(codeBytes), fn.EvalOptions{
+        <span class="cov8" title="1">opts := fn.EvalOptions{
                 RequestVar:          requestVar,
                 ResponseVar:         responseVar,
                 DesiredOnlyResponse: t.config.LegacyDesiredOnlyResponse,
                 Debug:               fn.DebugOptions{Enabled: t.config.Debug},
-        })
+        }
+        actual, err := f.Eval(&amp;req, string(codeBytes), opts)
         if err != nil </span><span class="cov0" title="0">{
                 return errors.Wrap(err, "evaluate package with test request")
         }</span>
