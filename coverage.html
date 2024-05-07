@@ -69,7 +69,7 @@
 				
 				<option value="file6">github.com/crossplane-contrib/function-cue/internal/fn/debug.go (90.0%)</option>
 				
-				<option value="file7">github.com/crossplane-contrib/function-cue/internal/fn/fn.go (82.5%)</option>
+				<option value="file7">github.com/crossplane-contrib/function-cue/internal/fn/fn.go (83.0%)</option>
 				
 				</select>
 			</div>
@@ -1001,8 +1001,12 @@ func (f *Cue) Eval(in *fnv1beta1.RunFunctionRequest, script string, opts EvalOpt
                 return nil, errors.Wrap(err, "marshal cue output")
         }</span>
         <span class="cov8" title="1">if opts.Debug.Enabled </span><span class="cov8" title="1">{
-                log.Printf("[response:begin]\n%s\n[response:end]\n", f.getDebugString(resBytes, opts.Debug.Raw))
-        }</span>
+                preamble = ""
+                if opts.ResponseVar != "" </span><span class="cov8" title="1">{
+                        preamble = opts.ResponseVar + ":"
+                }</span>
+                <span class="cov8" title="1">log.Printf("[response:begin]\n%s %s\n[response:end]\n", preamble, f.getDebugString(resBytes, opts.Debug.Raw))</span>
+        }
 
         <span class="cov8" title="1">var ret fnv1beta1.RunFunctionResponse
         if opts.DesiredOnlyResponse </span><span class="cov8" title="1">{
