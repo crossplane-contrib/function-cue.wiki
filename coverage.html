@@ -57,7 +57,7 @@
 				
 				<option value="file0">github.com/crossplane-contrib/function-cue/internal/cuetools/diff.go (22.9%)</option>
 				
-				<option value="file1">github.com/crossplane-contrib/function-cue/internal/cuetools/extract-schema.go (80.6%)</option>
+				<option value="file1">github.com/crossplane-contrib/function-cue/internal/cuetools/extract-schema.go (81.1%)</option>
 				
 				<option value="file2">github.com/crossplane-contrib/function-cue/internal/cuetools/generate-openapi.go (75.0%)</option>
 				
@@ -226,7 +226,8 @@ type expectedXRD struct {
 }
 
 type openapiSchema struct {
-        Info struct {
+        OpenAPI string `json:"openapi"`
+        Info    struct {
                 Title       string `json:"title"`
                 Description string `json:"description"`
         } `json:"info"`
@@ -254,6 +255,7 @@ func ExtractSchema(reader io.Reader, pkg string) ([]byte, error) <span class="co
         <span class="cov8" title="1">out := bytes.NewBufferString(pkgDecl)
         for _, version := range xrd.Spec.Versions </span><span class="cov8" title="1">{
                 var cueSchema openapiSchema
+                cueSchema.OpenAPI = "3.0.0"
                 cueSchema.Info.Title = "generated cue schema"
                 v := version.Name
                 if len(v) &gt; 0 </span><span class="cov8" title="1">{
@@ -535,7 +537,7 @@ import (
         "cuelang.org/go/cue/load"
         "cuelang.org/go/cue/parser"
         "github.com/crossplane-contrib/function-cue/internal/fn"
-        fnv1beta1 "github.com/crossplane/function-sdk-go/proto/v1beta1"
+        fnv1 "github.com/crossplane/function-sdk-go/proto/v1"
         "github.com/ghodss/yaml"
         "github.com/pkg/errors"
         "google.golang.org/protobuf/encoding/protojson"
@@ -703,10 +705,10 @@ func (t *Tester) runTest(f *fn.Cue, codeBytes []byte, tag string) (finalErr erro
                 responseVar = t.config.ResponseVar</span>
         }
 
-        <span class="cov8" title="1">var expected fnv1beta1.RunFunctionResponse
+        <span class="cov8" title="1">var expected fnv1.RunFunctionResponse
         var err error
         if t.config.LegacyDesiredOnlyResponse </span><span class="cov8" title="1">{
-                expected.Desired = &amp;fnv1beta1.State{}
+                expected.Desired = &amp;fnv1.State{}
                 err = evalPackage(t.config.TestPackage, tag, responseVar, expected.Desired)
         }</span> else<span class="cov8" title="1"> {
                 err = evalPackage(t.config.TestPackage, tag, responseVar, &amp;expected)
@@ -715,7 +717,7 @@ func (t *Tester) runTest(f *fn.Cue, codeBytes []byte, tag string) (finalErr erro
                 return errors.Wrap(err, "evaluate expected")
         }</span>
 
-        <span class="cov8" title="1">var req fnv1beta1.RunFunctionRequest
+        <span class="cov8" title="1">var req fnv1.RunFunctionRequest
         err = evalPackage(t.config.TestPackage, tag, requestVar, &amp;req)
         if err != nil </span><span class="cov0" title="0">{
                 return errors.Wrap(err, "evaluate request")
@@ -899,7 +901,7 @@ import (
         input "github.com/crossplane-contrib/function-cue/input/v1beta1"
         "github.com/crossplane/crossplane-runtime/pkg/logging"
         "github.com/crossplane/function-sdk-go"
-        fnv1beta1 "github.com/crossplane/function-sdk-go/proto/v1beta1"
+        fnv1 "github.com/crossplane/function-sdk-go/proto/v1"
         "github.com/crossplane/function-sdk-go/request"
         "github.com/crossplane/function-sdk-go/response"
         "github.com/pkg/errors"
@@ -917,7 +919,7 @@ type Options struct {
 
 // Cue runs cue scripts that adhere to a specific interface.
 type Cue struct {
-        fnv1beta1.UnimplementedFunctionRunnerServiceServer
+        fnv1.UnimplementedFunctionRunnerServiceServer
         log   logging.Logger
         debug bool
 }
@@ -953,9 +955,9 @@ type EvalOptions struct {
 
 // Eval evaluates the supplied script with an additional script that includes the supplied request and returns the
 // response.
-func (f *Cue) Eval(in *fnv1beta1.RunFunctionRequest, script string, opts EvalOptions) (*fnv1beta1.RunFunctionResponse, error) <span class="cov8" title="1">{
+func (f *Cue) Eval(in *fnv1.RunFunctionRequest, script string, opts EvalOptions) (*fnv1.RunFunctionResponse, error) <span class="cov8" title="1">{
         // input request only contains properties as documented in the interface, not the whole object
-        req := &amp;fnv1beta1.RunFunctionRequest{
+        req := &amp;fnv1.RunFunctionRequest{
                 Observed: in.GetObserved(),
                 Desired:  in.GetDesired(),
                 Context:  in.GetContext(),
@@ -1008,9 +1010,9 @@ func (f *Cue) Eval(in *fnv1beta1.RunFunctionRequest, script string, opts EvalOpt
                 <span class="cov8" title="1">log.Printf("[response:begin]\n%s %s\n[response:end]\n", preamble, f.getDebugString(resBytes, opts.Debug.Raw))</span>
         }
 
-        <span class="cov8" title="1">var ret fnv1beta1.RunFunctionResponse
+        <span class="cov8" title="1">var ret fnv1.RunFunctionResponse
         if opts.DesiredOnlyResponse </span><span class="cov8" title="1">{
-                var state fnv1beta1.State
+                var state fnv1.State
                 err = protojson.Unmarshal(resBytes, &amp;state)
                 if err == nil </span><span class="cov8" title="1">{
                         ret.Desired = &amp;state
@@ -1026,7 +1028,7 @@ func (f *Cue) Eval(in *fnv1beta1.RunFunctionRequest, script string, opts EvalOpt
 
 // RunFunction runs the function. It expects a single script that is complete, except for a request
 // variable that the function runner supplies.
-func (f *Cue) RunFunction(_ context.Context, req *fnv1beta1.RunFunctionRequest) (outRes *fnv1beta1.RunFunctionResponse, finalErr error) <span class="cov8" title="1">{
+func (f *Cue) RunFunction(_ context.Context, req *fnv1.RunFunctionRequest) (outRes *fnv1.RunFunctionResponse, finalErr error) <span class="cov8" title="1">{
         // setup response with desired state set up upstream functions
         res := response.To(req, response.DefaultTTL)
 
@@ -1107,13 +1109,13 @@ func (f *Cue) RunFunction(_ context.Context, req *fnv1beta1.RunFunctionRequest) 
         <span class="cov8" title="1">return f.mergeResponse(res, state)</span>
 }
 
-func (f *Cue) mergeResponse(res *fnv1beta1.RunFunctionResponse, cueResponse *fnv1beta1.RunFunctionResponse) (*fnv1beta1.RunFunctionResponse, error) <span class="cov8" title="1">{
+func (f *Cue) mergeResponse(res *fnv1.RunFunctionResponse, cueResponse *fnv1.RunFunctionResponse) (*fnv1.RunFunctionResponse, error) <span class="cov8" title="1">{
         // selectively add returned resources without deleting any previous desired state
         if res.Desired == nil </span><span class="cov8" title="1">{
-                res.Desired = &amp;fnv1beta1.State{}
+                res.Desired = &amp;fnv1.State{}
         }</span>
         <span class="cov8" title="1">if res.Desired.Resources == nil </span><span class="cov8" title="1">{
-                res.Desired.Resources = map[string]*fnv1beta1.Resource{}
+                res.Desired.Resources = map[string]*fnv1.Resource{}
         }</span>
         // only set desired composite if the cue script actually returns it
         // TODO: maybe use fieldpath.Pave to only extract status
